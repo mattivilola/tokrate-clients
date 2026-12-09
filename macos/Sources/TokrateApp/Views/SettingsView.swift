@@ -103,11 +103,7 @@ struct SettingsGeneralPage: View {
                     .buttonStyle(SecondaryButtonStyle())
                 }
             }
-            SettingsGroup(title: "Launch") {
-                Text("Tokrate runs as a menu-bar utility without a Dock icon and starts monitoring every time it opens. Your local history keeps seven days of completed turns.")
-                    .font(DashboardStyle.Typography.footnote).foregroundStyle(DashboardStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            LaunchSettingsGroup()
             SettingsGroup(title: "Privacy") {
                 Text("Prompts and responses are never retained. Only performance statistics can be shared, and only if you choose to.")
                     .font(DashboardStyle.Typography.footnote).foregroundStyle(DashboardStyle.muted)
