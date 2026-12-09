@@ -85,6 +85,10 @@ public final class SharingPreferences {
     @ObservationIgnored private let store: any SharingPreferenceStore
     @ObservationIgnored private var didActivate = false
 
+    public var hasSavedSharingChoice: Bool {
+        store.sharingEnabled != nil || store.consentRecord != nil
+    }
+
     public init(session: SharingSession, store: any SharingPreferenceStore = UserDefaultsSharingPreferenceStore()) {
         self.session = session
         self.store = store

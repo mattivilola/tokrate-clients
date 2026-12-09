@@ -2,8 +2,9 @@ import ServiceManagement
 import SwiftUI
 
 struct LaunchSettingsGroup: View {
+    private let loginItem = LoginItem()
     @State private var status = SMAppService.mainApp.status
-    @State private var errorMessage: String?
+    @State private var issue: LoginItem.Issue?
 
     var body: some View {
         SettingsGroup(
@@ -17,17 +18,17 @@ struct LaunchSettingsGroup: View {
             .toggleStyle(.switch)
 
             if status == .requiresApproval {
-                Text("Allow Tokrate in System Settings to open it at login.")
+                Text(LoginItem.Issue.approvalRequired.message)
                     .font(DashboardStyle.Typography.footnote)
                     .foregroundStyle(DashboardStyle.muted)
                 Button("Open Login Items Settings…") {
-                    SMAppService.openSystemSettingsLoginItems()
+                    LoginItem.openSystemSettings()
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
 
-            if let errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle")
+            if let issue, issue != .approvalRequired {
+                Label(issue.message, systemImage: "exclamationmark.triangle")
                     .font(DashboardStyle.Typography.footnote)
                     .foregroundStyle(DashboardStyle.warn)
             }
@@ -39,31 +40,19 @@ struct LaunchSettingsGroup: View {
     }
 
     private func refreshStatus() {
-        let currentStatus = SMAppService.mainApp.status
-        if status != currentStatus { errorMessage = nil }
+        let currentStatus = loginItem.status
+        if status != currentStatus { issue = nil }
         status = currentStatus
     }
 
     private func setOpenAtLogin(_ enabled: Bool) {
-        let service = SMAppService.mainApp
         refreshStatus()
-        errorMessage = nil
-        guard enabled != (status == .enabled) else { return }
-        if status == .requiresApproval {
-            SMAppService.openSystemSettingsLoginItems()
-            return
-        }
-
-        do {
-            if enabled { try service.register() } else { try service.unregister() }
-            refreshStatus()
-        } catch {
-            refreshStatus()
-            if status != .requiresApproval && enabled != (status == .enabled) {
-                errorMessage = enabled
-                    ? "macOS couldn’t enable Open at Login."
-                    : "macOS couldn’t disable Open at Login."
-            }
+        let alreadyRequiresApproval = status == .requiresApproval
+        let result = loginItem.setEnabled(enabled)
+        refreshStatus()
+        issue = result
+        if alreadyRequiresApproval && result == .approvalRequired {
+            LoginItem.openSystemSettings()
         }
     }
 }

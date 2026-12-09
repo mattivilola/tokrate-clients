@@ -301,12 +301,14 @@ final class SharingPreferencesTests: XCTestCase {
             store: MemorySharingPreference(true, consentRecord: nil)
         )
         XCTAssertTrue(legacy.isConsentDisclosureVisible)
+        XCTAssertTrue(legacy.hasSavedSharingChoice)
         XCTAssertFalse(legacy.isSharingRequested)
         let fresh = SharingPreferences(
             session: SharingSession(identity: PreferenceIdentity(), transport: PreferenceTransport()),
             store: MemorySharingPreference(nil, consentRecord: nil)
         )
         XCTAssertTrue(fresh.isConsentDisclosureVisible)
+        XCTAssertFalse(fresh.hasSavedSharingChoice)
     }
 
     func testCurrentNoticeContributionConsentStaysOnAfterRelaunch() {
@@ -317,6 +319,8 @@ final class SharingPreferencesTests: XCTestCase {
         )
         XCTAssertTrue(model.isSharingRequested)
         XCTAssertFalse(model.isConsentDisclosureVisible)
+        model.activate(now: now, startPolling: false)
+        XCTAssertTrue(model.session.isEnabled)
     }
 
     func testUserDefaultsStorePersistsNoticeVersionTimeAndAction() {

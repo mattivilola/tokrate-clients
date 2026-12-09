@@ -50,7 +50,7 @@ final class PreviewRenderTests: XCTestCase {
             // Onboarding.
             for (index, step) in OnboardingStep.allCases.enumerated() {
                 let onboarding = try await makeFixture(work: work, sharing: .pending, records: [], monitoring: false)
-                render(OnboardingView(store: onboarding.store, step: step), dark: dark, to: output, name: "onboarding-\(index + 1)-\(mode)")
+                render(OnboardingView(store: onboarding.store, step: step, offersOpenAtLogin: true), dark: dark, to: output, name: "onboarding-\(index + 1)-\(mode)")
             }
 
             // Settings.

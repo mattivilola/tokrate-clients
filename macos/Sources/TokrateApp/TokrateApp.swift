@@ -72,7 +72,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(
-            rootView: OnboardingView(store: historyStore, onFinish: { [weak window] in window?.close() })
+            rootView: OnboardingView(
+                store: historyStore,
+                offersOpenAtLogin: !historyStore.sharingPreferences.hasSavedSharingChoice,
+                onFinish: { [weak window] in window?.close() }
+            )
         )
         window.center()
         onboardingWindow = window

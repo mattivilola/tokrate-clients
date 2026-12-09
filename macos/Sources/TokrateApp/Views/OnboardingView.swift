@@ -4,12 +4,16 @@ enum OnboardingStep: Int, CaseIterable {
     case welcome, sharing, menuBar
 }
 
-/// First-launch flow: Welcome with detected sources, the sharing choice, then where to find Tokrate.
+/// First-launch flow: Welcome with detected sources, the sharing choice, then menu-bar and launch setup.
 /// Closing the window before choosing leaves sharing off and the notice pending.
 struct OnboardingView: View {
     @Bindable var store: HistoryStore
     @State var step: OnboardingStep = .welcome
+    var offersOpenAtLogin = false
     var onFinish: () -> Void = {}
+    @State private var opensAtLogin = true
+    @State private var loginIssue: LoginItem.Issue?
+    @State private var showsLoginIssue = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let size = CGSize(width: 540, height: 500)
@@ -34,6 +38,20 @@ struct OnboardingView: View {
         .background(DashboardStyle.bg)
         .tint(DashboardStyle.accent)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
+        .alert("Open at Login", isPresented: $showsLoginIssue, presenting: loginIssue) { issue in
+            if issue == .approvalRequired {
+                Button("Open Login Items Settings…") {
+                    onFinish()
+                    LoginItem.openSystemSettings()
+                }
+            }
+            Button("Finish Setup", role: .cancel, action: onFinish)
+        } message: { issue in
+            Text(issue.message)
+            if issue != .approvalRequired {
+                Text("You can try again in Settings → General → Launch.")
+            }
+        }
     }
 
     // MARK: Step 1
@@ -93,18 +111,39 @@ struct OnboardingView: View {
     // MARK: Step 3
 
     private var menuBar: some View {
-        VStack(spacing: 22) {
+        ViewThatFits(in: .vertical) {
+            menuBarContent
+            ScrollView { menuBarContent }.scrollIndicators(.automatic)
+        }
+    }
+
+    private var menuBarContent: some View {
+        VStack(spacing: offersOpenAtLogin ? 14 : 22) {
             VStack(spacing: 8) {
                 Text("Find Tokrate in your menu bar")
                     .font(.system(size: 26, weight: .semibold)).tracking(-0.4)
                     .foregroundStyle(DashboardStyle.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text("Your latest turn speed lives next to the clock. Click it for the full picture.")
+                Text("Click the speed readout to see your dashboard.")
                     .font(DashboardStyle.Typography.title.weight(.regular)).foregroundStyle(DashboardStyle.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             menuBarIllustration
+            if offersOpenAtLogin {
+                SettingsGroup(title: "Launch") {
+                    Toggle("Open at Login", isOn: $opensAtLogin)
+                        .toggleStyle(.switch)
+                    Text("The community board relies on active contributors. If you share, opening Tokrate when you sign back in keeps fresh measurements coming after a restart.")
+                        .font(DashboardStyle.Typography.footnote)
+                        .foregroundStyle(DashboardStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Tokrate keeps background work light by reading session logs incrementally and checking less often when idle.")
+                        .font(DashboardStyle.Typography.footnote)
+                        .foregroundStyle(DashboardStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             VStack(alignment: .leading, spacing: 10) {
                 tip("gearshape", "The gear menu holds Settings, full history, and pause or resume.")
                 tip("hand.raised", store.sharingPreferences.isSharingRequested
@@ -173,10 +212,19 @@ struct OnboardingView: View {
                 switch step {
                 case .welcome: Button("Continue") { step = .sharing }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                 case .sharing: Color.clear.frame(width: 60, height: 1)
-                case .menuBar: Button("Done") { onFinish() }.buttonStyle(PrimaryButtonStyle())
+                case .menuBar: Button("Done", action: finish).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                 }
             }
         }
         .padding(.top, 16)
+    }
+
+    private func finish() {
+        if offersOpenAtLogin, let issue = LoginItem().setEnabled(opensAtLogin) {
+            loginIssue = issue
+            showsLoginIssue = true
+        } else {
+            onFinish()
+        }
     }
 }
