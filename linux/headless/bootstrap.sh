@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-readonly TOKRATE_VERSION=0.1.32
+readonly TOKRATE_VERSION=0.1.35
 readonly RELEASE_TAG="v${TOKRATE_VERSION}-headless-alpha.1"
 readonly RELEASE_BASE="https://github.com/mattivilola/tokrate-clients/releases/download/${RELEASE_TAG}"
 # SHA-256 pins for the native Debian release archives.
-readonly SHA256_AMD64='f0f2794877f08afd37cc9e61a2cad4b5e00c0fdf2c0babc549c5c8e4d78f0184'
-readonly SHA256_ARM64='c9365a2a0ce17d1cd1aca417e87e15916087c1759af07f07b55fe6d58a869434'
+readonly SHA256_AMD64='2d9741b14f984fe9650bf235896ef173ab3482160c0ffb41d48b74694abb228f'
+readonly SHA256_ARM64='94bf0976e02bb42c9ec2fc0b0c99641e46a8f293820d99330a44a7e51be34722'
 
 usage() {
   cat <<'EOF'
