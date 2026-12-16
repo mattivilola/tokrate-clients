@@ -62,7 +62,7 @@ pub use live::{
 };
 pub use model::{
     request_outcome_key, response_qualifies, ProviderBadge, ReportedReasoningEffort,
-    RequestOutcome, RequestOutcomeKind, ResponseMetric, ToolSurface, TurnMetric,
+    CallTtft, RequestOutcome, RequestOutcomeKind, ResponseMetric, ToolSurface, TurnMetric,
     ANTIGRAVITY_CLIENT, ANTIGRAVITY_METRIC_VERSION, ANTIGRAVITY_PARSER_VERSION, CLAUDE_CLIENT,
     CLAUDE_METRIC_VERSION, CLAUDE_PARSER_VERSION, CLAUDE_SUBAGENT_METRIC_VERSION, CODEX_CLIENT,
     CODEX_METRIC_VERSION, CODEX_PARSER_VERSION, GROK_CLIENT, GROK_METRIC_VERSION,

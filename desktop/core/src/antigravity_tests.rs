@@ -1610,12 +1610,13 @@ fn first_call_ttft_is_read_from_duration_and_never_replaced_by_a_later_call() {
         );
         let turn = poll(&mut fixture.monitor(), now()).remove(0);
         assert_eq!(turn.model.as_deref(), Some(model));
-        assert_eq!(
-            SharedSample::from_metric(&turn, Uuid::new_v4())
-                .unwrap()
-                .ttft_ms,
-            expected
-        );
+        let sample = SharedSample::from_metric(&turn, Uuid::new_v4()).unwrap();
+        assert_eq!(sample.ttft_ms, expected);
+        let stats = sample.call_ttft.unwrap();
+        assert_eq!(stats.calls, 2);
+        assert_eq!(stats.total_ms, 1125.0 + expected.unwrap_or(0.0));
+        assert_eq!(stats.bins[5], if expected.is_some() { 2 } else { 1 });
+        assert_eq!(stats.bins.iter().sum::<u32>(), stats.bins[5]);
     }
 }
 

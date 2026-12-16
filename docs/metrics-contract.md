@@ -471,6 +471,18 @@ The installed Antigravity CLI protobuf descriptor identifies `gen_metadata.data`
 
 For each completed execution with a known common model, select the model call with the earliest recorded start. The start must be unique and its linked generation must belong to only one model call in the conversation snapshot. Use its reported duration only if positive and no longer than that model call. Missing or malformed durations never fall back to a later call, the whole turn or response speed. The same rule applies to Antigravity under T3 Code. Only the numeric `ttftMs` value enters the existing wire field and only with sharing enabled. No raw records are sent and prior uploads are not backfilled. The existing consent notice already covers first-token timing where available.
 
+### All-call latency (0.1.35)
+
+For Antigravity and T3 Code running Antigravity, each eligible completed execution with a known common model can additionally carry `callTtft`. Count all model calls in `calls` (1–100,000), including short calls and calls after tools. Include a duration only when the generation link is unique and the reported TTFT is finite, positive and within that call. A missing first timing does not disqualify later calls. Preserve the existing earliest-call field independently.
+
+Sum valid durations as fractional milliseconds in `totalMs`. Count them in 25 `bins` with these inclusive upper bounds in milliseconds, in order:
+
+```
+100 250 500 750 1000 1250 1500 1750 2000 2500 3000 3500 4000 5000 6000 7500 10000 15000 20000 30000 45000 60000 120000 300000 86400000
+```
+
+The board divides the combined total by the sum of the bin counts. Each timed call has equal weight. The median and 95th percentile are nearest-rank intervals. Coverage compares timed calls with reported calls, including executions with no valid timings. No call sequence, generation IDs, payloads or individual call timestamps are added. Older samples are never extrapolated. Provider-internal retries and unlogged calls cannot be measured.
+
 ### Response speed
 
 Each model call is one response: start = its created timestamp, end = its completed timestamp. The standard response rules apply unchanged: it qualifies with at least 200 output tokens (9.3), `0 < duration ≤ 600 s` and at most 2,000 tok/s. The turn's `responseOutputTokens`, `responseDurationSeconds` and `responseCount` sum its qualifying model calls; all three are absent when none qualified.

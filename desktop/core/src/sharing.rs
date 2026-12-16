@@ -19,7 +19,7 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet, VecDeque};
 use uuid::Uuid;
 
-pub const APP_VERSION: &str = "0.1.32";
+pub const APP_VERSION: &str = "0.1.35";
 pub const MAX_PENDING_SAMPLES: usize = 1_000;
 /// The request-count entries wait in a queue of their own with the same cap.
 pub const MAX_PENDING_REQUEST_COUNTS: usize = 1_000;
@@ -61,6 +61,8 @@ pub struct SharedSample {
     pub reasoning_output_tokens: Option<i64>,
     pub duration_ms: f64,
     pub ttft_ms: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_ttft: Option<crate::model::CallTtft>,
     /// Output tokens of the turn's qualifying API responses (always serialized, null if none).
     pub response_output_tokens: Option<i64>,
     pub response_duration_ms: Option<f64>,
@@ -207,6 +209,11 @@ impl SharedSample {
         } else {
             cache
         };
+        let model = metric
+            .model
+            .as_deref()
+            .filter(|value| safe_identifier(value, 80, false))
+            .unwrap_or("unknown");
         Some(Self {
             sample_id,
             observed_at: format_date(observed_at),
@@ -220,12 +227,7 @@ impl SharedSample {
             app_version: APP_VERSION,
             parser_version: parser_version.to_owned(),
             metric_version: metric_version.to_owned(),
-            model: metric
-                .model
-                .as_deref()
-                .filter(|value| safe_identifier(value, 80, false))
-                .unwrap_or("unknown")
-                .to_owned(),
+            model: model.to_owned(),
             provider: provider.to_owned(),
             reasoning_effort: metric
                 .reasoning_effort
@@ -238,6 +240,23 @@ impl SharedSample {
             reasoning_output_tokens,
             duration_ms,
             ttft_ms,
+            call_ttft: if model != "unknown"
+                && matches!(
+                    (client, parser_version, metric_version),
+                    (
+                        ANTIGRAVITY_CLIENT,
+                        ANTIGRAVITY_PARSER_VERSION,
+                        ANTIGRAVITY_METRIC_VERSION
+                    ) | (
+                        T3_CODE_CLIENT,
+                        ANTIGRAVITY_PARSER_VERSION,
+                        ANTIGRAVITY_METRIC_VERSION
+                    )
+                ) {
+                metric.call_ttft.clone()
+            } else {
+                None
+            },
             response_output_tokens,
             response_duration_ms,
             response_count,

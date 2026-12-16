@@ -149,6 +149,10 @@ The request counts gain a fourth provider-side class, `blocked`: Claude Code ses
 
 The companion reports Antigravity’s own first-token duration for the first model call in a completed execution. This also applies when Antigravity runs under T3 Code. See the [metric contract](docs/metrics-contract.md#first-token-latency-0132) for which timings qualify.
 
+### All-call timing (0.1.35)
+
+The [First token board](https://tokrate.dev/?view=ttft&scope=all-calls&tool=antigravity&window=7d) can also show the average wait across timed Antigravity calls, including short calls and calls after tools. With sharing on, each eligible execution adds only a call count, the total measured wait and counts by time range. Missing timings count toward coverage and never become zero-second waits.
+
 ### Open at Login (macOS 0.1.33)
 
 Enable **Open at Login** under **Settings → General → Launch** to start Tokrate in the menu bar when you sign in to macOS. You can also manage it in macOS Login Items settings.

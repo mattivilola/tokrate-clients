@@ -2,7 +2,7 @@
 
 use crate::antigravity_db::{Executor, Generation, Snapshot, Step};
 use crate::model::{
-    response_qualifies, speed_is_plausible, ResponseMetric, ResponseTotals, ToolSurface,
+    response_qualifies, speed_is_plausible, CallTtft, ResponseMetric, ResponseTotals, ToolSurface,
     TurnMetric, ANTIGRAVITY_CLIENT, ANTIGRAVITY_METRIC_VERSION, ANTIGRAVITY_PARSER_VERSION,
 };
 use crate::prompt_size::PromptSizeTracker;
@@ -144,6 +144,69 @@ fn execution_metric(
         let value = generations[index]?.ttft_seconds?;
         (value <= seconds_between(*created, *completed)?).then_some(value)
     })();
+    let call_ttft = (|| {
+        model.as_ref()?;
+        let count = u32::try_from(calls.len()).ok()?;
+        if !(1..=100_000).contains(&count) {
+            return None;
+        }
+        let bounds = [
+            100.0,
+            250.0,
+            500.0,
+            750.0,
+            1_000.0,
+            1_250.0,
+            1_500.0,
+            1_750.0,
+            2_000.0,
+            2_500.0,
+            3_000.0,
+            3_500.0,
+            4_000.0,
+            5_000.0,
+            6_000.0,
+            7_500.0,
+            10_000.0,
+            15_000.0,
+            20_000.0,
+            30_000.0,
+            45_000.0,
+            60_000.0,
+            120_000.0,
+            300_000.0,
+            86_400_000.0,
+        ];
+        let mut bins = [0u32; 25];
+        let mut total_ms = 0.0;
+        for (index, (created, completed)) in spans.iter().enumerate() {
+            if generation_use.get(&calls[index].generation) != Some(&1) {
+                continue;
+            }
+            let Some(seconds) = generations[index].and_then(|g| g.ttft_seconds) else {
+                continue;
+            };
+            let Some(duration) = seconds_between(*created, *completed) else {
+                continue;
+            };
+            if !seconds.is_finite() || seconds <= 0.0 || seconds > duration {
+                continue;
+            }
+            let ms = seconds * 1_000.0;
+            if !ms.is_finite() || ms <= 0.0 || ms > 86_400_000.0 {
+                continue;
+            }
+            total_ms += ms;
+            if let Some(bin) = bounds.iter().position(|bound| ms <= *bound) {
+                bins[bin] += 1;
+            }
+        }
+        total_ms.is_finite().then_some(CallTtft {
+            calls: count,
+            total_ms,
+            bins,
+        })
+    })();
 
     let mut responses = ResponseTotals::default();
     for (call, (created, completed)) in calls.iter().zip(&spans) {
@@ -172,6 +235,7 @@ fn execution_metric(
         ANTIGRAVITY_METRIC_VERSION,
     );
     metric.antigravity_ttft_seconds = ttft;
+    metric.call_ttft = call_ttft;
     metric.response_output_tokens = response_output_tokens;
     metric.response_duration_seconds = response_duration_seconds;
     metric.response_count = response_count;

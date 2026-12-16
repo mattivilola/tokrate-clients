@@ -110,6 +110,23 @@ struct AntigravityTurnBuilder: Sendable {
             return value
         }
 
+        // Keep the historical earliest-call field above. This separate aggregate counts every model
+        // call, while only including TTFTs with a unique generation link and timing inside that call.
+        let callTtft: CallTTFT? = model == nil ? nil : {
+            var totalMs = 0.0
+            var bins = Array(repeating: 0, count: CallTTFT.upperBoundsMs.count)
+            for call in calls {
+                guard generationUse[call.generationIndex] == 1,
+                      let seconds = call.generation?.ttftSeconds,
+                      seconds.isFinite, seconds > 0, seconds <= call.durationSeconds else { continue }
+                let milliseconds = seconds * 1_000
+                guard milliseconds.isFinite, milliseconds <= CallTTFT.upperBoundsMs.last! else { continue }
+                totalMs += milliseconds
+                if let bin = CallTTFT.upperBoundsMs.firstIndex(where: { milliseconds <= $0 }) { bins[bin] += 1 }
+            }
+            return CallTTFT(calls: calls.count, totalMs: totalMs, bins: bins)
+        }()
+
         let responses = calls.filter(\.qualifiesAsResponse)
         let responseTokens = responses.reduce(0) { $0 + $1.outputTokens }
         let responseSeconds = responses.reduce(0) { $0 + $1.durationSeconds }
@@ -142,6 +159,7 @@ struct AntigravityTurnBuilder: Sendable {
             durationSeconds: duration,
             codexTTFTSeconds: nil,
             antigravityTTFTSeconds: ttft,
+            callTtft: callTtft,
             turnThroughputTPS: Double(outputTokens) / duration,
             streamingTPS: nil,
             client: surface == .other ? T3Runtime.client : Self.client,

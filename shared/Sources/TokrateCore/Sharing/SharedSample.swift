@@ -7,7 +7,7 @@ public struct SharedSample: Encodable, Sendable {
     public let client: String
     public let clientVersion: String
     /// The release this build reports, in every upload and in the `User-Agent` of every community request.
-    public static let appVersion = "0.1.34"
+    public static let appVersion = "0.1.35"
     public let appVersion = SharedSample.appVersion
     public let parserVersion: String
     public let metricVersion: String
@@ -19,6 +19,8 @@ public struct SharedSample: Encodable, Sendable {
     public let reasoningOutputTokens: Int?
     public let durationMs: Double
     public let ttftMs: Double?
+    /// Optional Antigravity all-call TTFT aggregate; omitted for all other samples and history.
+    public let callTtft: CallTTFT?
     /// Response speed (contract `response-v1`): totals over the turn's qualifying API responses.
     /// All three are null together when the turn has none or they fail validation.
     public let responseOutputTokens: Int?
@@ -111,6 +113,7 @@ public struct SharedSample: Encodable, Sendable {
             let ms = value * 1_000
             return ms.isFinite && (0...duration).contains(ms) ? ms : nil
         }
+        callTtft = metric.runtimeClient == "antigravity" && model != "unknown" ? metric.callTtft : nil
         if metric.hasPlausibleResponseTiming, let tokens = metric.responseOutputTokens,
            let seconds = metric.responseDurationSeconds, let count = metric.responseCount {
             responseOutputTokens = tokens
@@ -146,7 +149,7 @@ public struct SharedSample: Encodable, Sendable {
         case sampleId, observedAt, client, clientVersion, appVersion, parserVersion, metricVersion, model, provider, reasoningEffort, sourceKind, outputTokens, reasoningOutputTokens, durationMs, ttftMs
         case responseOutputTokens, responseDurationMs, responseCount, providerRegion, delegatedOutputTokens, surface
         case inputTokens, cacheReadInputTokens, cacheWriteInputTokens
-        case promptSizeBuckets
+        case promptSizeBuckets, callTtft
     }
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -165,6 +168,7 @@ public struct SharedSample: Encodable, Sendable {
         try container.encode(reasoningOutputTokens, forKey: .reasoningOutputTokens)
         try container.encode(durationMs, forKey: .durationMs)
         try container.encode(ttftMs, forKey: .ttftMs)
+        try container.encodeIfPresent(callTtft, forKey: .callTtft)
         try container.encode(responseOutputTokens, forKey: .responseOutputTokens)
         try container.encode(responseDurationMs, forKey: .responseDurationMs)
         try container.encode(responseCount, forKey: .responseCount)

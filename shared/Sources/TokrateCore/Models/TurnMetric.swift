@@ -26,6 +26,8 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
     public let durationSeconds: Double
     public let codexTTFTSeconds: Double?
     public let antigravityTTFTSeconds: Double?
+    /// Histogram of valid first-token timings across every model call in a known single-model Antigravity execution.
+    public let callTtft: CallTTFT?
     /// Output tokens summed over the turn's qualifying API responses (see `ResponseSpeed`). Nil when
     /// no response qualified or the source cannot provide per-response timing.
     public let responseOutputTokens: Int?
@@ -168,6 +170,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
         durationSeconds: Double,
         codexTTFTSeconds: Double?,
         antigravityTTFTSeconds: Double? = nil,
+        callTtft: CallTTFT? = nil,
         turnThroughputTPS: Double,
         streamingTPS: Double? = nil,
         client: String = TurnMetric.codexClient,
@@ -222,6 +225,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
         self.durationSeconds = durationSeconds
         self.codexTTFTSeconds = codexTTFTSeconds
         self.antigravityTTFTSeconds = antigravityTTFTSeconds
+        self.callTtft = callTtft
         self.turnThroughputTPS = turnThroughputTPS
         self.streamingTPS = streamingTPS
     }
@@ -229,7 +233,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case reasoningEffort, id, completedAt, client, model, clientVersion, parserVersion, metricVersion
         case reasoningOutputTokens, sourceKind, provider, outputTokens, durationSeconds, codexTTFTSeconds
-        case turnThroughputTPS, streamingTPS, antigravityTTFTSeconds
+        case turnThroughputTPS, streamingTPS, antigravityTTFTSeconds, callTtft
         case responseOutputTokens, responseDurationSeconds, responseCount, providerRegion, delegatedOutputTokens, surface
         case inputTokens, cacheReadInputTokens, cacheWriteInputTokens
         case promptSizeBuckets
@@ -276,6 +280,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
         durationSeconds = try values.decode(Double.self, forKey: .durationSeconds)
         codexTTFTSeconds = try values.decodeIfPresent(Double.self, forKey: .codexTTFTSeconds)
         antigravityTTFTSeconds = try values.decodeIfPresent(Double.self, forKey: .antigravityTTFTSeconds)
+        callTtft = try values.decodeIfPresent(CallTTFT.self, forKey: .callTtft)
         turnThroughputTPS = try values.decode(Double.self, forKey: .turnThroughputTPS)
         streamingTPS = try values.decodeIfPresent(Double.self, forKey: .streamingTPS)
         // Records saved before response speed (0.1.14; Grok Build 0.1.15) carry none of these fields.
@@ -322,6 +327,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
         try values.encode(durationSeconds, forKey: .durationSeconds)
         try values.encodeIfPresent(codexTTFTSeconds, forKey: .codexTTFTSeconds)
         try values.encodeIfPresent(antigravityTTFTSeconds, forKey: .antigravityTTFTSeconds)
+        try values.encodeIfPresent(callTtft, forKey: .callTtft)
         try values.encode(turnThroughputTPS, forKey: .turnThroughputTPS)
         try values.encodeIfPresent(streamingTPS, forKey: .streamingTPS)
         try values.encodeIfPresent(responseOutputTokens, forKey: .responseOutputTokens)
@@ -340,7 +346,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
     public func withoutResponseTiming() -> TurnMetric {
         TurnMetric(
             id: id, completedAt: completedAt, model: model, outputTokens: outputTokens,
-            durationSeconds: durationSeconds, codexTTFTSeconds: codexTTFTSeconds, antigravityTTFTSeconds: antigravityTTFTSeconds,
+            durationSeconds: durationSeconds, codexTTFTSeconds: codexTTFTSeconds, antigravityTTFTSeconds: antigravityTTFTSeconds, callTtft: callTtft,
             turnThroughputTPS: turnThroughputTPS, streamingTPS: streamingTPS, client: client,
             clientVersion: clientVersion, parserVersion: parserVersion, metricVersion: metricVersion,
             reasoningOutputTokens: reasoningOutputTokens, sourceKind: sourceKind, provider: provider,
@@ -355,7 +361,7 @@ public struct TurnMetric: Codable, Identifiable, Hashable, Sendable {
     public func withDelegatedOutputTokens(_ tokens: Int?) -> TurnMetric {
         TurnMetric(
             id: id, completedAt: completedAt, model: model, outputTokens: outputTokens,
-            durationSeconds: durationSeconds, codexTTFTSeconds: codexTTFTSeconds, antigravityTTFTSeconds: antigravityTTFTSeconds,
+            durationSeconds: durationSeconds, codexTTFTSeconds: codexTTFTSeconds, antigravityTTFTSeconds: antigravityTTFTSeconds, callTtft: callTtft,
             turnThroughputTPS: turnThroughputTPS, streamingTPS: streamingTPS, client: client,
             clientVersion: clientVersion, parserVersion: parserVersion, metricVersion: metricVersion,
             reasoningOutputTokens: reasoningOutputTokens, sourceKind: sourceKind, provider: provider,

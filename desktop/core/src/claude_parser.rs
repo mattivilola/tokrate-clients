@@ -1147,6 +1147,7 @@ impl ClaudeTranscriptParser {
             duration_seconds: duration,
             codex_ttft_seconds: None,
             antigravity_ttft_seconds: None,
+            call_ttft: None,
             turn_throughput_tps: throughput,
             streaming_tps: None,
             client_version: if self.version_ambiguous {

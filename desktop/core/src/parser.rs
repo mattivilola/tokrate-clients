@@ -335,6 +335,7 @@ impl CodexEventParser {
             duration_seconds: measured.duration,
             codex_ttft_seconds: measured.ttft,
             antigravity_ttft_seconds: None,
+            call_ttft: None,
             turn_throughput_tps: measured.throughput,
             streaming_tps: None,
             client_version: self.client_version.clone(),

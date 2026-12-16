@@ -27,6 +27,14 @@ pub const KIMI_METRIC_VERSION: &str = "kimi-observed-turn-v1";
 /// Antigravity logs. The underlying parser and metric contracts stay native-source versions.
 pub const T3_CODE_CLIENT: &str = "t3-code";
 
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CallTtft {
+    pub calls: u32,
+    pub total_ms: f64,
+    pub bins: [u32; 25],
+}
+
 /// Contract version of the request-outcome counts (contract "Request outcomes (0.1.22)").
 pub const REQUEST_OUTCOME_METRIC_VERSION: &str = "request-outcome-v1";
 
@@ -157,6 +165,8 @@ pub struct TurnMetric {
         skip_serializing_if = "Option::is_none"
     )]
     pub antigravity_ttft_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call_ttft: Option<CallTtft>,
     #[serde(rename = "turnThroughputTPS")]
     pub turn_throughput_tps: f64,
     #[serde(rename = "streamingTPS")]
@@ -355,6 +365,7 @@ impl TurnMetric {
             duration_seconds,
             codex_ttft_seconds,
             antigravity_ttft_seconds: None,
+            call_ttft: None,
             turn_throughput_tps,
             streaming_tps,
             client_version,
@@ -421,6 +432,7 @@ impl TurnMetric {
             duration_seconds,
             codex_ttft_seconds: None,
             antigravity_ttft_seconds: None,
+            call_ttft: None,
             turn_throughput_tps: if duration_seconds > 0.0 {
                 output_tokens as f64 / duration_seconds
             } else {
